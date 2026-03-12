@@ -1,0 +1,130 @@
+@import url('https://fonts.googleapis.com/css2?family=PT+Serif:ital,wght@0,400;0,700;1,400&family=Unbounded:wght@400;700;900&display=swap');
+
+/* КАСТОМНЫЙ ФУТУРИСТИЧНЫЙ КУРСОР */
+body {
+  margin: 0;
+  background-color: #000;
+  overflow-x: hidden;
+  cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="4" fill="white" opacity="0.9"/><circle cx="12" cy="12" r="10" fill="none" stroke="rgba(59,130,246,0.6)" stroke-width="1.5"/></svg>') 12 12, auto;
+}
+
+button, a, input, .cursor-pointer {
+  cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="5" fill="rgb(59,130,246)"/><circle cx="12" cy="12" r="11" fill="none" stroke="white" stroke-width="2" opacity="0.8"/></svg>') 12 12, pointer !important;
+}
+
+/* Кастомный скроллбар */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.3); }
+
+/* Эффект мерцания текста для ползунка */
+@keyframes shimmer {
+  0% { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+.shimmer-text {
+  background: linear-gradient(90deg, #444 0%, #fff 50%, #444 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 3s infinite linear;
+}
+
+/* Анимация лазерного сканирования для загрузки картинки */
+@keyframes scan {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(50%); }
+}
+.animate-scan {
+  animation: scan 2s linear infinite;
+}
+
+/* Бесшовная бегущая строка */
+.marquee-container {
+  display: flex;
+  overflow: hidden;
+  width: 100%;
+  position: relative;
+}
+.marquee-content {
+  display: flex;
+  flex-direction: row;
+  white-space: nowrap;
+  animation: marquee-scroll 40s linear infinite;
+  will-change: transform;
+}
+.marquee-content-reverse {
+  display: flex;
+  flex-direction: row;
+  white-space: nowrap;
+  animation: marquee-scroll-reverse 40s linear infinite;
+  will-change: transform;
+}
+@keyframes marquee-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes marquee-scroll-reverse {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+
+/* SVG Фильтр для эффекта жидкого стекла фона */
+.liquid-filter {
+  filter: url('#liquid-goo');
+}
+
+/* Эффект Liquid Glass для кнопок */
+.btn-liquid-glass {
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(20px) saturate(180%);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+.btn-liquid-glass::before {
+  content: "";
+  position: absolute;
+  top: -100%;
+  left: -100%;
+  width: 300%;
+  height: 300%;
+  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.15) 0%, transparent 50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+.btn-liquid-glass:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.5);
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+}
+.btn-liquid-glass:hover::before {
+  opacity: 1;
+  animation: liquid-btn-shine 4s infinite linear;
+}
+@keyframes liquid-btn-shine {
+  0% { transform: translate(-20%, -20%) rotate(0deg); }
+  100% { transform: translate(10%, 10%) rotate(360deg); }
+}
+
+/* Курсор печатной машинки */
+.typewriter-cursor::after {
+  content: "_";
+  display: inline-block;
+  margin-left: 4px;
+  color: #3b82f6;
+  animation: blink 0.8s step-end infinite;
+}
+@keyframes blink {
+  from, to { opacity: 1; }
+  50% { opacity: 0; }
+}
