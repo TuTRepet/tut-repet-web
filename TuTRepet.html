@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TuTRepet — Телеканал и Новости</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Глобальные стили и шрифты -->
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=PT+Serif:ital,wght@0,400;0,700;1,400&family=Unbounded:wght@400;700;900&display=swap');
+    
+    /* КАСТОМНЫЙ ФУТУРИСТИЧНЫЙ КУРСОР */
+    body {
+      margin: 0;
+      background-color: #000;
+      overflow-x: hidden;
+      cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="4" fill="white" opacity="0.9"/><circle cx="12" cy="12" r="10" fill="none" stroke="rgba(59,130,246,0.6)" stroke-width="1.5"/></svg>') 12 12, auto;
+    }
+
+    button, a, input, .cursor-pointer {
+      cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="5" fill="rgb(59,130,246)"/><circle cx="12" cy="12" r="11" fill="none" stroke="white" stroke-width="2" opacity="0.8"/></svg>') 12 12, pointer !important;
+    }
+    
+    /* Кастомный скроллбар */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.3); }
+
+    /* Эффект мерцания текста для ползунка */
+    @keyframes shimmer {
+      0% { background-position: -200% center; }
+      100% { background-position: 200% center; }
+    }
+    .shimmer-text {
+      background: linear-gradient(90deg, #444 0%, #fff 50%, #444 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 3s infinite linear;
+    }
+
+    /* Анимация лазерного сканирования для загрузки картинки */
+    @keyframes scan {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(50%); }
+    }
+    .animate-scan {
+      animation: scan 2s linear infinite;
+    }
+
+    /* Бесшовная бегущая строка */
+    .marquee-container {
+      display: flex;
+      overflow: hidden;
+      width: 100%;
+      position: relative;
+    }
+    .marquee-content {
+      display: flex;
+      flex-direction: row;
+      white-space: nowrap;
+      animation: marquee-scroll 40s linear infinite;
+      will-change: transform;
+    }
+    .marquee-content-reverse {
+      display: flex;
+      flex-direction: row;
+      white-space: nowrap;
+      animation: marquee-scroll-reverse 40s linear infinite;
+      will-change: transform;
+    }
+    @keyframes marquee-scroll {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+    @keyframes marquee-scroll-reverse {
+      from { transform: translateX(-50%); }
+      to { transform: translateX(0); }
+    }
+
+    /* SVG Фильтр для эффекта жидкого стекла фона */
+    .liquid-filter {
+      filter: url('#liquid-goo');
+    }
+
+    /* Эффект Liquid Glass для кнопок */
+    .btn-liquid-glass {
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(20px) saturate(180%);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+    .btn-liquid-glass::before {
+      content: "";
+      position: absolute;
+      top: -100%;
+      left: -100%;
+      width: 300%;
+      height: 300%;
+      background: radial-gradient(circle at center, rgba(255, 255, 255, 0.15) 0%, transparent 50%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+    .btn-liquid-glass:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.5);
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+    }
+    .btn-liquid-glass:hover::before {
+      opacity: 1;
+      animation: liquid-btn-shine 4s infinite linear;
+    }
+    @keyframes liquid-btn-shine {
+      0% { transform: translate(-20%, -20%) rotate(0deg); }
+      100% { transform: translate(10%, 10%) rotate(360deg); }
+    }
+
+    /* Курсор печатной машинки */
+    .typewriter-cursor::after {
+      content: "_";
+      display: inline-block;
+      margin-left: 4px;
+      color: #3b82f6;
+      animation: blink 0.8s step-end infinite;
+    }
+    @keyframes blink {
+      from, to { opacity: 1; }
+      50% { opacity: 0; }
+    }
+  </style>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            unbounded: ['"Unbounded"', 'sans-serif'],
+            ptserif: ['"PT Serif"', 'Georgia', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+        "framer-motion": "https://esm.sh/framer-motion@10.16.4?deps=react@18.2.0,react-dom@18.2.0"
+      }
+    }
+  </script>
+
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <!-- Невидимый SVG фильтр для эффекта вязкости фона -->
+  <svg style="position: absolute; width: 0; height: 0; pointer-events: none;">
+    <filter id="liquid-goo">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="22" result="blur" />
+      <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 40 -15" result="goo" />
+      <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+    </filter>
+  </svg>
+
+  <div id="root"></div>
+
+  <script type="text/babel" data-type="module" data-presets="react,typescript">
+    import React, { useState, useEffect, useRef, useMemo } from 'react';
+    import { createRoot } from 'react-dom/client';
+    import { motion, AnimatePresence, useMotionValue, useTransform, animate, useSpring } from 'framer-motion';
+
+    const channels = [
+      { id: 'tutrepet', name: 'TuTRepet', desc: 'Ваш основной источник актуальных событий и аналитики в режиме 24/7.' },
+      { id: 'tutculture', name: 'TuTCulture', desc: 'Мир искусства, театра, истории и глубоких смыслов в каждом кадре.' },
+      { id: 'tutbooks', name: 'TuTBooks', desc: 'Издательский дом будущего: от вечной классики до современных нейро-романов.' },
+    ];
+
+    const partnersData = [
+      { 
+        id: 'vadarovsk', 
+        name: 'Вадаровск', 
+        desc: 'Индустриальный флагман и центр тяжелого машиностроения. Наш стратегический партнер по освещению передовых технологий и промышленных инноваций.',
+        prompt: 'Futuristic heavy industrial city Вадаровск, glowing neon factories, advanced cybernetic machinery, dark cinematic lighting, highly detailed, 8k resolution, cyberpunk aesthetic, wide angle cityscape.'
+      },
+      { 
+        id: 'zelenoporozhye', 
+        name: 'Зеленопорожье', 
+        desc: 'Эко-столица региона. Ключевой партнер медиахолдинга в сфере устойчивого развития, зеленой энергетики и защиты окружающей среды.',
+        prompt: 'Utopian eco-city Зеленопорожье of the future, towering skyscrapers entirely covered in lush green plants and vines, glowing solar panels, bright sunny day, highly detailed, photorealistic, solarpunk aesthetic.'
+      },
+      { 
+        id: 'novorsk', 
+        name: 'Новорск', 
+        desc: 'Крупнейший мегаполис и финансовый хаб. Центр притяжения талантов и инноваций, где рождаются главные новости экономики и бизнеса.',
+        prompt: 'Futuristic financial megapolis Новорск, towering modern glass and steel skyscrapers, flying cars, glowing digital billboards, night time, cyberpunk style, hyper-realistic, neon lights, busy city center.'
+      },
+      { 
+        id: 'torsinia', 
+        name: 'Торсиния', 
+        desc: 'Культурно-историческая жемчужина. Совместно мы развиваем проекты в области современного цифрового искусства, туризма и сохранения наследия.',
+        prompt: 'Cultural historical city Торсиния merged with futuristic digital holograms, ancient classical architecture infused with glowing neon lights and floating augmented reality art pieces, cinematic, highly detailed.'
+      },
+      { 
+        id: 'alkashevo', 
+        name: 'Алкашево', 
+        desc: 'Столица крафтового производства и гастрономического туризма. Место, где вековые традиции встречаются с новыми технологиями отдыха и медиа.',
+        prompt: 'Cyberpunk street market and vibrant craft brewery district Алкашево, glowing colorful neon signs, cozy futuristic bars and restaurants, detailed, vibrant warm colors, lively nighttime atmosphere.'
+      },
+    ];
+
+    // --- УЛУЧШЕННЫЙ ЗВУКОВОЙ ДВИЖОК ДЛЯ СЮЖЕТНОЙ ЛИНИИ ---
+    const AudioEngine = {
+      ctx: null, unlockAudio: null, isInitialized: false,
+      init() {
+        if (this.isInitialized) return;
+        try {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          this.unlockAudio = new Audio('all-every-iphone-system-and-ui-sound-effect.mp3');
+          this.isInitialized = true;
+        } catch (e) { console.warn("Audio Context init failed:", e); }
+      },
+      
+      playHover() {
+        this.init(); if (!this.ctx || this.ctx.state === 'suspended') return;
+        const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+        gain.gain.setValueAtTime(0.015, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.05);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(); osc.stop(this.ctx.currentTime + 0.05);
+      },
+
+      playClick() {
+        this.init(); if (!this.ctx || this.ctx.state === 'suspended') return;
+        const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+        osc.type = 'square'; 
+        osc.frequency.setValueAtTime(1200, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(100, this.ctx.currentTime + 0.015);
+        gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.015);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(); osc.stop(this.ctx.currentTime + 0.015);
+      },
+
+      playType() {
+        this.init(); if (!this.ctx || this.ctx.state === 'suspended') return;
+        const bufferSize = this.ctx.sampleRate * 0.05;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 800 + Math.random() * 400; 
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.04, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.04);
+        noise.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+        noise.start();
+      },
+
+      playDrawingSound() {
+        this.init(); if (!this.ctx || this.ctx.state === 'suspended') return;
+        
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(100, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(40, this.ctx.currentTime + 1.5);
+        gain.gain.setValueAtTime(0, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.15, this.ctx.currentTime + 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 1.5);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(); osc.stop(this.ctx.currentTime + 1.5);
+
+        const osc2 = this.ctx.createOscillator();
+        const gain2 = this.ctx.createGain();
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(1500, this.ctx.currentTime);
+        osc2.frequency.linearRampToValueAtTime(3500, this.ctx.currentTime + 1.0);
+        gain2.gain.setValueAtTime(0, this.ctx.currentTime);
+        gain2.gain.linearRampToValueAtTime(0.02, this.ctx.currentTime + 0.5);
+        gain2.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 1.0);
+        osc2.connect(gain2); gain2.connect(this.ctx.destination);
+        osc2.start(); osc2.stop(this.ctx.currentTime + 1.0);
+      },
+
+      playEraseSound() {
+        this.init(); if (!this.ctx || this.ctx.state === 'suspended') return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(800, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(50, this.ctx.currentTime + 0.5);
+        gain.gain.setValueAtTime(0, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.03, this.ctx.currentTime + 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.5);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(); osc.stop(this.ctx.currentTime + 0.5);
+      },
+
+      playFourSound() {
+        this.init(); if (!this.ctx || this.ctx.state === 'suspended') return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        
+        osc.frequency.setValueAtTime(400, this.ctx.currentTime);
+        osc.frequency.setValueAtTime(600, this.ctx.currentTime + 0.4);
+        osc.frequency.setValueAtTime(0, this.ctx.currentTime + 0.7); 
+        osc.frequency.setValueAtTime(800, this.ctx.currentTime + 0.9);
+        
+        gain.gain.setValueAtTime(0, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.015, this.ctx.currentTime + 0.05);
+        gain.gain.setValueAtTime(0.015, this.ctx.currentTime + 0.7);
+        gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.75);
+        
+        gain.gain.setValueAtTime(0, this.ctx.currentTime + 0.85);
+        gain.gain.linearRampToValueAtTime(0.015, this.ctx.currentTime + 0.9);
+        gain.gain.setValueAtTime(0.015, this.ctx.currentTime + 1.3);
+        gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 1.35);
+        
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.Q.value = 10;
+        filter.frequency.setValueAtTime(1000, this.ctx.currentTime);
+        filter.frequency.linearRampToValueAtTime(3000, this.ctx.currentTime + 1.3);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        osc.start(this.ctx.currentTime);
+        osc.stop(this.ctx.currentTime + 1.4);
+      },
+
+      playTick() {
+        this.init(); if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(800, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(100, this.ctx.currentTime + 0.05);
+        gain.gain.setValueAtTime(0.02, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.05);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(); osc.stop(this.ctx.currentTime + 0.05);
+      },
+
+      playUnlock() {
+        this.init(); if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        if (this.unlockAudio) {
+          this.unlockAudio.currentTime = 0;
+          this.unlockAudio.play().then(() => {
+            setTimeout(() => { this.unlockAudio.pause(); this.unlockAudio.currentTime = 0; }, 1200);
+          }).catch(() => this.playFallbackUnlock());
+        } else {
+          this.playFallbackUnlock();
+        }
+      },
+
+      playFallbackUnlock() {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(523.25, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(783.99, this.ctx.currentTime + 0.3);
+        gain.gain.setValueAtTime(0.05, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(); osc.stop(this.ctx.currentTime + 0.3);
+      },
+
+      playError() {
+        this.init(); if (!this.ctx || this.ctx.state === 'suspended') return;
+        const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, this.ctx.currentTime);
+        osc.frequency.linearRampToValueAtTime(100, this.ctx.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(); osc.stop(this.ctx.currentTime + 0.2);
+      }
+    };
+
+    function TypewriterText({ text, speed = 30, delay = 0, className = "", showCursor = false }) {
+      const [displayedText, setDisplayedText] = useState("");
+      const [isFinished, setIsFinished] = useState(false);
+      
+      useEffect(() => {
+        setDisplayedText(""); 
+        setIsFinished(false);
+        let i = 0;
+        let timeoutId;
+        let isActive = true; 
+        
+        const typeNext = () => {
+          if (!isActive) return;
+          setDisplayedText(text.slice(0, i + 1));
+          
+          if (text[i] && text[i].trim() !== "") {
+            AudioEngine.playType();
+          }
+          
+          i++;
+          if (i < text.length) {
+            timeoutId = setTimeout(typeNext, speed + (Math.random() * 30));
+          } else {
+            setIsFinished(true);
+          }
+        };
+
+        timeoutId = setTimeout(typeNext, delay);
+
+        return () => {
+          isActive = false;
+          clearTimeout(timeoutId);
+        };
+      }, [text, speed, delay]);
+
+      return <span className={`${className} ${showCursor && !isFinished ? 'typewriter-cursor' : ''}`}>{displayedText}</span>;
+    }
+
+    function BilingualSlogan() {
+      const phrases = ["TuT, значит тут", "TuT, that's here."];
+      const [text, setText] = useState("");
+      const [phraseIndex, setPhraseIndex] = useState(0);
+      const [isDeleting, setIsDeleting] = useState(false);
+
+      useEffect(() => {
+        const currentPhrase = phrases[phraseIndex];
+        let timer;
+
+        if (isDeleting) {
+          timer = setTimeout(() => {
+            setText(currentPhrase.substring(0, text.length - 1));
+            if (text.length === 0) {
+              setIsDeleting(false);
+              setPhraseIndex((prev) => (prev + 1) % phrases.length);
+            }
+          }, 40);
+        } else {
+          timer = setTimeout(() => {
+            setText(currentPhrase.substring(0, text.length + 1));
+            if (text.length === currentPhrase.length) {
+              timer = setTimeout(() => setIsDeleting(true), 3000);
+            }
+          }, 80);
+        }
+
+        return () => clearTimeout(timer);
+      }, [text, isDeleting, phraseIndex]);
+
+      return (
+        <span className="text-3xl sm:text-5xl tracking-widest text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.8)] font-ptserif italic inline-block min-h-[60px]">
+          {text}<span className="animate-pulse opacity-70">|</span>
+        </span>
+      );
+    }
+
+    function LiquidBackground() {
+      const mouseX = useMotionValue(0); const mouseY = useMotionValue(0);
+      const springConfig = { damping: 35, stiffness: 60 };
+      const sX = useSpring(mouseX, springConfig); const sY = useSpring(mouseY, springConfig);
+
+      useEffect(() => {
+        const handleMove = (e) => { mouseX.set(e.clientX); mouseY.set(e.clientY); };
+        window.addEventListener('mousemove', handleMove);
+        return () => window.removeEventListener('mousemove', handleMove);
+      }, []);
+
+      return (
+        <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-black">
+          <div className="liquid-filter w-full h-full relative opacity-70">
+            <motion.div style={{ x: sX, y: sY, translateX: '-50%', translateY: '-50%' }} className="absolute w-[450px] h-[450px] bg-blue-500 rounded-full" />
+            <motion.div animate={{ x: ['5vw', '55vw', '5vw'], y: ['20vh', '80vh', '20vh'], scale: [1, 1.4, 1] }} transition={{ duration: 30, repeat: Infinity, ease: "linear" }} className="absolute w-[600px] h-[600px] bg-blue-900 rounded-full" />
+            <motion.div animate={{ x: ['95vw', '35vw', '95vw'], y: ['70vh', '15vh', '70vh'], scale: [1.3, 0.8, 1.4] }} transition={{ duration: 25, repeat: Infinity, ease: "linear" }} className="absolute w-[500px] h-[500px] bg-white/5 rounded-full" />
+          </div>
+          <div className="absolute inset-0 backdrop-blur-[140px] bg-black/60" />
+        </div>
+      );
+    }
+
+    function MarqueeRow({ text, reverse = false, sizeClass = "text-[14px]" }) {
+      const items = useMemo(() => new Array(8).fill(text), [text]);
+      const content = (
+        <div className="flex items-center">
+          {items.map((t, i) => (
+            <span key={i} className={`${sizeClass} font-unbounded font-black uppercase tracking-[0.6em] px-12 text-white/40 flex items-center whitespace-nowrap`}>
+              {t} <span className="ml-12 text-blue-500/50">•</span>
+            </span>
+          ))}
+        </div>
+      );
+      return (
+        <div className="w-full bg-white/5 py-4 overflow-hidden border-y border-white/10 backdrop-blur-3xl marquee-container">
+          <div className={reverse ? "marquee-content-reverse" : "marquee-content"}>
+            {content} {content}
+          </div>
+        </div>
+      );
+    }
+
+    function AnalogClock() {
+      const [now, setNow] = useState(new Date());
+      
+      useEffect(() => {
+        const timer = setInterval(() => setNow(new Date()), 50);
+        return () => clearInterval(timer);
+      }, []);
+      
+      const h = now.getHours() % 12; const m = now.getMinutes(); const s = now.getSeconds(); const ms = now.getMilliseconds();
+      const sDeg = (s + ms / 1000) * 6; const mDeg = (m + s / 60) * 6; const hDeg = (h + m / 60) * 30;
+
+      return (
+        <div className="relative w-72 h-72 mb-16 flex items-center justify-center">
+          <div className="absolute inset-0 border-[4px] border-white/10 rounded-full shadow-[0_0_80px_rgba(59,130,246,0.2)]" />
+          {[...Array(12)].map((_, i) => (
+            <div key={i} className={`absolute w-2 rounded-full ${i % 3 === 0 ? 'h-6 bg-white/60' : 'h-3 bg-white/20'}`} style={{ transform: `rotate(${i * 30}deg) translateY(-125px)` }} />
+          ))}
+          <motion.div className="absolute w-3 h-24 bg-white rounded-full origin-bottom" style={{ rotate: hDeg, bottom: "50%", transformOrigin: "bottom center" }} />
+          <motion.div className="absolute w-2 h-34 bg-white/70 rounded-full origin-bottom" style={{ rotate: mDeg, bottom: "50%", transformOrigin: "bottom center" }} />
+          <motion.div className="absolute w-1 h-38 bg-blue-500 origin-bottom shadow-[0_0_15px_rgba(59,130,246,0.5)]" style={{ rotate: sDeg, bottom: "50%", transformOrigin: "bottom center" }} />
+          <div className="absolute w-6 h-6 bg-white rounded-full z-10 border-[6px] border-black shadow-lg" />
+        </div>
+      );
+    }
+
+    function LockScreen({ onUnlock }) {
+      const [password, setPassword] = useState('');
+      const [error, setError] = useState(false);
+
+      const handlePasswordChange = (e) => {
+        const val = e.target.value;
+        setPassword(val);
+        AudioEngine.playType();
+        
+        if (val.toLowerCase() === 'tut') {
+          AudioEngine.playUnlock();
+          onUnlock();
+        } else if (val.length >= 3) {
+          setError(true);
+          AudioEngine.playError();
+          setTimeout(() => { 
+            setPassword(''); 
+            setError(false); 
+          }, 400);
+        }
+      };
+
+      return (
+        <motion.div key="lock" initial={{ opacity: 0, scale: 1.1 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, filter: "blur(40px)", scale: 1.1 }} transition={{ duration: 0.8 }} className="fixed inset-0 z-[300] flex flex-col items-center justify-between bg-black/40 select-none overflow-hidden">
+          <div className="w-full pt-10"><MarqueeRow text="Добро" sizeClass="text-[22px]" /></div>
+          <div className="relative z-10 flex flex-col items-center justify-center flex-grow"><AnalogClock /></div>
+          
+          <div className="relative z-10 w-full flex flex-col items-center pb-16">
+            <div className="relative z-10 w-full max-w-[340px] mb-8">
+              <motion.div animate={error ? { x: [-10, 10, -10, 10, 0] } : {}} transition={{ duration: 0.3 }}>
+                <input 
+                  autoFocus
+                  type="password"
+                  value={password}
+                  onChange={handlePasswordChange}
+                  placeholder="ВВЕДИТЕ ПАРОЛЬ"
+                  className={`w-full bg-white/5 border ${error ? 'border-red-500' : 'border-white/20'} backdrop-blur-3xl rounded-full px-8 py-5 text-center text-white font-unbounded text-[14px] tracking-[0.5em] outline-none focus:border-blue-500/50 focus:bg-white/10 transition-all placeholder:text-white/20 shadow-2xl`}
+                />
+              </motion.div>
+              <AnimatePresence>
+                {error && (
+                  <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute -bottom-8 left-0 right-0 text-center text-red-500 text-[10px] uppercase font-black tracking-widest">
+                    Неверный пароль
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </div>
+            <div className="w-full"><MarqueeRow text="Пожаловать" reverse={true} sizeClass="text-[22px]" /></div>
+          </div>
+        </motion.div>
+      );
+    }
+
+    const masterTimes = [0, 0.12, 0.20, 0.25, 0.28, 0.30, 0.35, 0.39, 0.42, 0.43, 0.45, 0.46, 0.65, 0.68, 0.69, 0.72, 0.75, 0.80, 0.85, 0.88, 0.90, 1.0];
+    
+    const tutVariants = {
+      hidden: { pathLength: 0, fill: "rgba(255, 255, 255, 0)" },
+      visible: {
+        pathLength: [0, 1, 1, 0.5, 0.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0.8, 1, 1],
+        fill: [
+          "rgba(255,255,255,0)", "rgba(255,255,255,1)", "rgba(255,255,255,1)", "rgba(255,255,255,0)", "rgba(255,255,255,0)", 
+          "rgba(255,255,255,0)", "rgba(255,255,255,0)", "rgba(255,255,255,0)", "rgba(255,255,255,0)", "rgba(255,255,255,0)", 
+          "rgba(255,255,255,0)", "rgba(255,255,255,0)", "rgba(255,255,255,0)", "rgba(255,255,255,0)", "rgba(255,255,255,0)", 
+          "rgba(255,255,255,0)", "rgba(255,255,255,0)", "rgba(255,255,255,0)", "rgba(255,255,255,0)", "rgba(255,255,255,0)", 
+          "rgba(255,255,255,1)", "rgba(255,255,255,1)"
+        ],
+        transition: { duration: 12, times: masterTimes, ease: "easeInOut" }
+      }
+    };
+
+    const dotFill = masterTimes.map(v => (v >= 0.35 && v <= 0.75) ? "#3b82f6" : "#ffffff");
+    const masterDotVariants = {
+      hidden: { scale: 0, x: 0, y: 0, fill: "#ffffff" },
+      visible: {
+        scale: [0, 1, 1, 1.5, 1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.5, 1.5, 1, 1],
+        x: [0, 0, 0, -300, 300, 0, 0, -70, 40, 10, 10, 10, 10, 10, 40, -70, 0, 0, 300, -300, 0, 0],
+        y: [0, 0, 0, 150, 150, 0, 0, 144, 144, 84, 204, 204, 204, 84, 144, 144, 0, 0, 150, 150, 0, 0],
+        fill: dotFill,
+        transition: { duration: 12, times: masterTimes, ease: "easeInOut" }
+      }
+    };
+
+    const path1Variants = {
+      hidden: { pathLength: 0, opacity: 0 },
+      visible: {
+        pathLength: [0, 0, 0, 0, 0, 0, 0, 0.5, 1, 1, 1, 1, 1, 1, 1, 0.5, 0, 0, 0, 0, 0, 0],
+        opacity: [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0],
+        transition: { duration: 12, times: masterTimes, ease: "linear" }
+      }
+    };
+
+    const path2Variants = {
+      hidden: { pathLength: 0, opacity: 0 },
+      visible: {
+        pathLength: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        opacity: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        transition: { duration: 12, times: masterTimes, ease: "linear" }
+      }
+    };
+
+    const txtOp = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    const text4Variants = {
+      hidden: { opacity: 0, y: 10 },
+      visible: {
+        opacity: txtOp,
+        y: txtOp.map(o => o === 1 ? 0 : 10),
+        transition: { duration: 12, times: masterTimes, ease: "easeOut" }
+      }
+    };
+
+    const fadeUpVariants = { hidden: { opacity: 0, y: 20 }, visible: (custom) => ({ opacity: 1, y: 0, transition: { duration: 0.8, delay: custom, ease: "easeOut" } }) };
+    const newsCardVariants = { hidden: { opacity: 0, y: 30, scale: 0.95 }, visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.6 } } };
+
+    function App() {
+      const [isUnlocked, setIsUnlocked] = useState(false);
+      const [currentView, setCurrentView] = useState('home');
+      const [selectedNews, setSelectedNews] = useState(null);
+      const [logoKey, setLogoKey] = useState(0);
+      const [isScrolled, setIsScrolled] = useState(false);
+      const [isGeneratingImage, setIsGeneratingImage] = useState(false);
+      const [generatedImage, setGeneratedImage] = useState(null);
+      const [imageError, setImageError] = useState(null);
+      const [showDiscordWarning, setShowDiscordWarning] = useState(false);
+      const lastScrollY = useRef(0);
+
+      const navigateTo = (view) => {
+        AudioEngine.playClick();
+        setCurrentView(view);
+        window.scrollTo(0, 0);
+      };
+
+      useEffect(() => {
+        if (currentView === 'home' && isUnlocked) {
+          AudioEngine.playDrawingSound();
+          const t1 = setTimeout(() => AudioEngine.playEraseSound(), 2400); 
+          const t2 = setTimeout(() => AudioEngine.playFourSound(), 4200);  
+          const t3 = setTimeout(() => AudioEngine.playEraseSound(), 7800); 
+          const t4 = setTimeout(() => AudioEngine.playDrawingSound(), 9600); 
+
+          return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); clearTimeout(t4); };
+        }
+      }, [logoKey, currentView, isUnlocked]);
+
+      useEffect(() => {
+        const handleScroll = () => {
+          const currentScrollY = window.scrollY;
+          setIsScrolled(currentScrollY > 100);
+          
+          if (currentScrollY === 0 && lastScrollY.current > 10 && currentView === 'home') {
+            setLogoKey(Date.now());
+          }
+          
+          lastScrollY.current = currentScrollY;
+        };
+        window.addEventListener('scroll', handleScroll, { passive: true });
+        return () => window.removeEventListener('scroll', handleScroll);
+      }, [currentView]);
+
+      useEffect(() => { document.body.style.overflow = (selectedNews || !isUnlocked || showDiscordWarning) ? 'hidden' : 'unset'; }, [selectedNews, isUnlocked, showDiscordWarning]);
+
+      const handleGenerateImage = async (promptText) => {
+        setIsGeneratingImage(true);
+        setGeneratedImage(null);
+        setImageError(null);
+        
+        const apiKey = ""; // API key is populated by the environment
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+        const payload = { 
+            instances: [{ prompt: promptText }], 
+            parameters: { sampleCount: 1 } 
+        };
+        
+        const delays = [1000, 2000, 4000, 8000, 16000];
+        let retries = 0;
+        let success = false;
+        
+        while (retries <= 5 && !success) {
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
+                
+                const data = await res.json();
+                if (data.predictions && data.predictions[0] && data.predictions[0].bytesBase64Encoded) {
+                    setGeneratedImage(`data:image/png;base64,${data.predictions[0].bytesBase64Encoded}`);
+                    success = true;
+                } else {
+                    throw new Error('Invalid response structure');
+                }
+            } catch (err) {
+                if (retries < 5) {
+                    await new Promise(r => setTimeout(r, delays[retries]));
+                    retries++;
+                } else {
+                    setImageError("Не удалось сгенерировать визуализацию. Попробуйте позже.");
+                }
+            }
+        }
+        setIsGeneratingImage(false);
+      };
+
+      const selectPartner = (partner) => {
+        AudioEngine.playClick();
+        setSelectedNews({
+          id: partner.id,
+          date: 'Проект Плейса',
+          category: 'Партнеры TuT',
+          title: partner.name,
+          excerpt: partner.desc,
+          fullText: partner.desc,
+          isPartner: true
+        });
+        handleGenerateImage(partner.prompt);
+      };
+
+      const closeModal = () => {
+        AudioEngine.playClick();
+        setSelectedNews(null);
+        setGeneratedImage(null);
+        setIsGeneratingImage(false);
+      };
+
+      return (
+        <div className="bg-black min-h-screen w-full relative">
+          <LiquidBackground />
+
+          <AnimatePresence mode="popLayout">
+            {!isUnlocked ? (
+              <LockScreen key="lock" onUnlock={() => setIsUnlocked(true)} />
+            ) : (
+              <div key="content-root" className="relative w-full">
+                
+                <header className="fixed top-0 left-0 right-0 z-[50000] px-6 sm:px-8 py-4 sm:py-6 bg-black/80 backdrop-blur-2xl border-b border-white/10 flex items-center justify-between pointer-events-auto shadow-2xl">
+                  <div className="w-[120px] min-h-[40px] flex items-center"> 
+                    <AnimatePresence mode="popLayout">
+                      {isScrolled && (
+                        <motion.div 
+                          key="corner-logo"
+                          initial={{ opacity: 0, x: -20, scale: 0.9 }}
+                          animate={{ opacity: 1, x: 0, scale: 1 }}
+                          exit={{ opacity: 0, x: -20, scale: 0.9 }}
+                          transition={{ type: "spring", stiffness: 200, damping: 25 }}
+                          onMouseEnter={() => AudioEngine.playHover()}
+                          onClick={() => navigateTo('home')} 
+                          className="cursor-pointer origin-left whitespace-nowrap"
+                        >
+                          <div className="text-2xl sm:text-3xl tracking-tighter text-white font-black drop-shadow-[0_0_15px_rgba(255,255,255,0.5)] uppercase">TuT<span className="text-blue-500">.</span></div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+
+                  <motion.div layout className="flex items-center justify-end gap-3 sm:gap-6">
+                    <motion.button 
+                      whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} 
+                      onMouseEnter={() => AudioEngine.playHover()}
+                      onClick={() => navigateTo('channels')}
+                      className="btn-liquid-glass px-4 sm:px-6 py-3 sm:py-3.5 rounded-full flex items-center gap-2 text-[10px] sm:text-[11px] font-black uppercase tracking-widest border-white/20 text-white cursor-pointer"
+                    >
+                      <span className="hidden sm:inline">Телеканалы</span>
+                      <span className="sm:hidden">ТВ</span>
+                    </motion.button>
+                    
+                    <motion.button 
+                      whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} 
+                      onMouseEnter={() => AudioEngine.playHover()}
+                      onClick={() => navigateTo('partners')}
+                      className="btn-liquid-glass px-4 sm:px-6 py-3 sm:py-3.5 rounded-full flex items-center gap-2 text-[10px] sm:text-[11px] font-black uppercase tracking-widest border-white/20 text-white cursor-pointer"
+                    >
+                      <span className="hidden sm:inline">Партнеры</span>
+                      <span className="sm:hidden">Партн</span>
+                    </motion.button>
+
+                    <motion.button 
+                      whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} 
+                      onMouseEnter={() => AudioEngine.playHover()}
+                      onClick={() => { AudioEngine.playClick(); setShowDiscordWarning(true); }}
+                      className="btn-liquid-glass px-4 sm:px-6 py-3 sm:py-3.5 rounded-full flex items-center gap-2 text-[10px] sm:text-[11px] font-black uppercase tracking-widest border-white/20 text-white cursor-pointer"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189z"/>
+                      </svg>
+                      <span className="hidden lg:inline">Discord</span>
+                    </motion.button>
+
+                    <motion.button 
+                      whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} 
+                      onMouseEnter={() => AudioEngine.playHover()}
+                      onClick={() => { AudioEngine.playClick(); setIsUnlocked(false); }} 
+                      className="btn-liquid-glass p-3 sm:p-3.5 rounded-full flex items-center justify-center border-white/20 text-white cursor-pointer"
+                    >
+                      <svg width="20" height="20" className="sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+                    </motion.button>
+                  </motion.div>
+                </header>
+
+                <motion.div initial={{ opacity: 0, filter: "blur(20px)" }} animate={{ opacity: 1, filter: "blur(0px)" }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }} className="min-h-screen text-white font-unbounded">
+                  <main className="pt-24 sm:pt-32 z-10 relative">
+                    <AnimatePresence mode="wait">
+                      {currentView === 'home' ? (
+                        <motion.div key="home-view" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                          
+                          <section className="relative flex min-h-screen flex-col items-center justify-center px-6 py-24">
+                            <div className="w-full max-w-[66rem] mb-12 relative z-0">
+                              <motion.svg 
+                                key={`logo-${logoKey}`} 
+                                viewBox="0 0 1300 420" 
+                                className="w-full text-white drop-shadow-[0_0_30px_rgba(255,255,255,0.4)] relative z-10" 
+                                initial="hidden" 
+                                animate="visible" 
+                              >
+                                <motion.path d="M36 0 H410 V60 H274 V378 H172 V60 H36 Z" stroke="currentColor" strokeWidth="3" variants={tutVariants} />
+                                <motion.path d="M 433 0 V 186 A 217 213 0 0 0 867 186 V 0 H 765 V 186 A 115 111 0 0 1 535 186 V 0 Z" stroke="currentColor" strokeWidth="3" variants={tutVariants} />
+                                <motion.path d="M890 0 H1264 V60 H1128 V378 H1026 V60 H890 Z" stroke="currentColor" strokeWidth="3" variants={tutVariants} />
+                                
+                                <motion.path 
+                                  d="M 650 36 L 580 180 L 690 180" 
+                                  stroke="#3b82f6" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" fill="none"
+                                  style={{ filter: "drop-shadow(0 0 15px rgba(59,130,246,0.8))" }}
+                                  variants={path1Variants} 
+                                />
+                                <motion.path 
+                                  d="M 660 120 L 660 240" 
+                                  stroke="#3b82f6" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" fill="none"
+                                  style={{ filter: "drop-shadow(0 0 15px rgba(59,130,246,0.8))" }}
+                                  variants={path2Variants} 
+                                />
+
+                                <motion.text
+                                  x="650" y="320" textAnchor="middle" fill="#3b82f6" fontSize="20" fontWeight="900" letterSpacing="0.4em"
+                                  className="font-unbounded"
+                                  style={{ textTransform: 'uppercase', filter: 'drop-shadow(0 0 15px rgba(59,130,246,0.8))' }}
+                                  variants={text4Variants}
+                                >
+                                  4 месяца в эфире
+                                </motion.text>
+
+                                <motion.circle 
+                                  cx="650" cy="36" r="30" fill="currentColor" stroke="none" 
+                                  style={{ transformOrigin: "650px 36px" }}
+                                  variants={masterDotVariants} 
+                                />
+                              </motion.svg>
+                            </div>
+                            
+                            <motion.div variants={fadeUpVariants} initial="hidden" animate="visible" custom={1.2} className="mb-14 text-center">
+                               <BilingualSlogan />
+                            </motion.div>
+                            
+                            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 0.4 }} transition={{ delay: 2.5 }} className="text-[10px] sm:text-[11px] uppercase font-black tracking-[0.5em] mb-10 text-center">
+                              Пролистайте вниз для новостей
+                            </motion.p>
+                          </section>
+
+                          <section className="max-w-7xl mx-auto px-4 sm:px-6 py-20 sm:py-32 backdrop-blur-3xl bg-white/[0.01] rounded-[3rem] sm:rounded-[6rem] border border-white/10 my-10 sm:my-20 relative">
+                            <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 sm:gap-8 mb-16 sm:mb-20 border-b border-white/10 pb-10">
+                              <h3 className="text-4xl sm:text-7xl font-black uppercase tracking-tighter text-white">Новости</h3>
+                            </div>
+
+                            <div className="flex flex-col items-center justify-center py-20 px-4 text-center border border-white/10 rounded-[3rem] bg-white/[0.02]">
+                              <svg className="w-16 h-16 text-blue-500 mb-6 drop-shadow-[0_0_15px_rgba(59,130,246,0.6)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                              </svg>
+                              <h4 className="text-2xl sm:text-3xl font-black text-white mb-4 uppercase">Новости временно недоступны</h4>
+                              <p className="text-white/60 font-ptserif italic text-lg max-w-xl mb-10">Все самые свежие события, эксклюзивы и обсуждения сейчас проходят в нашем официальном сообществе.</p>
+                              
+                              <a 
+                                href="https://discord.gg/TjZAHRFTW4" 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                onMouseEnter={() => AudioEngine.playHover()}
+                                onClick={() => AudioEngine.playClick()}
+                                className="btn-liquid-glass px-12 py-5 rounded-full text-[12px] font-black uppercase tracking-widest text-white hover:scale-105 transition-transform flex items-center gap-3"
+                              >
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                                  <path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189z"/>
+                                </svg>
+                                Перейти в Discord
+                              </a>
+                            </div>
+
+                          </section>
+                        </motion.div>
+                      ) : currentView === 'partners' ? (
+                        <motion.div key="partners-view" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 sm:pt-24 pb-24 min-h-screen">
+                          <button 
+                            onMouseEnter={() => AudioEngine.playHover()}
+                            onClick={() => navigateTo('home')} 
+                            className="btn-liquid-glass mb-10 sm:mb-16 px-10 sm:px-12 py-4 sm:py-5 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-white/50 hover:text-white cursor-pointer"
+                          >
+                            ← Назад на главную
+                          </button>
+                          <h2 className="text-5xl sm:text-8xl tracking-widest text-white mb-12 sm:mb-16 uppercase font-black">Партнеры</h2>
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-10">
+                            {partnersData.map(partner => (
+                              <article 
+                                key={partner.id} 
+                                onMouseEnter={() => AudioEngine.playHover()}
+                                onClick={() => selectPartner(partner)}
+                                className="rounded-[2.5rem] sm:rounded-[3rem] p-8 sm:p-12 bg-white/[0.03] border border-white/5 cursor-pointer backdrop-blur-3xl group hover:bg-white/[0.05] transition-all min-w-0 overflow-hidden flex flex-col justify-center" 
+                              >
+                                <h4 className="text-xl sm:text-2xl lg:text-3xl font-black uppercase group-hover:text-blue-200 transition-colors break-words sm:break-words text-white leading-tight">{partner.name}</h4>
+                              </article>
+                            ))}
+                          </div>
+                        </motion.div>
+                      ) : currentView === 'channels' ? (
+                        <motion.div key="channels-view" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 sm:pt-24 pb-24 min-h-screen">
+                          <button 
+                            onMouseEnter={() => AudioEngine.playHover()}
+                            onClick={() => navigateTo('home')} 
+                            className="btn-liquid-glass mb-10 sm:mb-16 px-10 sm:px-12 py-4 sm:py-5 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-white/50 hover:text-white cursor-pointer"
+                          >
+                            ← Назад на главную
+                          </button>
+                          <h2 className="text-5xl sm:text-8xl tracking-widest text-white mb-12 sm:mb-16 uppercase font-black">Телеканалы</h2>
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-10">
+                            {channels.map(channel => (
+                              <article 
+                                key={channel.id} 
+                                onMouseEnter={() => AudioEngine.playHover()}
+                                onClick={() => {
+                                  AudioEngine.playClick();
+                                  setSelectedNews({
+                                    id: channel.id,
+                                    date: 'Информация',
+                                    category: 'Телеканал',
+                                    title: channel.name,
+                                    excerpt: channel.desc,
+                                    fullText: channel.desc
+                                  });
+                                }}
+                                className="rounded-[2.5rem] sm:rounded-[3rem] p-8 sm:p-12 bg-white/[0.03] border border-white/5 cursor-pointer backdrop-blur-3xl group hover:bg-white/[0.05] transition-all overflow-hidden relative flex flex-col justify-center text-center" 
+                              >
+                                <div className="mb-6 relative h-20 w-full overflow-hidden flex items-center justify-center">
+                                    <motion.svg viewBox="0 0 1300 420" className="h-full w-auto max-w-full text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.4)]">
+                                        <motion.path d="M36 0 H410 V60 H274 V378 H172 V60 H36 Z" fill="currentColor" />
+                                        <motion.path d="M 433 0 V 186 A 217 213 0 0 0 867 186 V 0 H 765 V 186 A 115 111 0 0 1 535 186 V 0 Z" fill="currentColor" />
+                                        <motion.path d="M890 0 H1264 V60 H1128 V378 H1026 V60 H890 Z" fill="currentColor" />
+                                        <motion.circle cx="650" cy="36" r="30" fill="currentColor" />
+                                    </motion.svg>
+                                </div>
+                                <h4 className="text-xl sm:text-2xl font-black uppercase group-hover:text-blue-200 transition-colors break-words text-white leading-tight">{channel.name}</h4>
+                              </article>
+                            ))}
+                          </div>
+                        </motion.div>
+                      ) : (
+                        <motion.div key="404-view" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center justify-center min-h-screen text-center px-6 sm:px-10">
+                           <div className="text-[25vw] sm:text-[18vw] font-black text-blue-500 drop-shadow-[0_0_60px_rgba(59,130,246,0.6)] leading-none mb-10">404</div>
+                           <h2 className="text-2xl sm:text-4xl font-black uppercase mb-6 sm:mb-8 text-white">
+                             <TypewriterText text="Страница потерялась во времени" speed={40} showCursor={true} />
+                           </h2>
+                           <p className="text-base sm:text-xl font-ptserif italic text-white/70 max-w-2xl leading-relaxed mb-10 sm:mb-12">
+                             <TypewriterText text="Похоже, эта часть медиахолдинга TuTRepet еще не создана или была удалена цензурой будущего." speed={20} delay={1500} />
+                           </p>
+                           <button 
+                             onMouseEnter={() => AudioEngine.playHover()}
+                             onClick={() => navigateTo('home')} 
+                             className="btn-liquid-glass px-10 sm:px-14 py-5 sm:py-6 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-white hover:scale-105 transition-transform shadow-2xl cursor-pointer"
+                           >
+                             Вернуться в настоящее
+                           </button>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </main>
+
+                  <footer className="w-full py-16 flex justify-center border-t border-white/5">
+                    <button 
+                      onMouseEnter={() => AudioEngine.playHover()}
+                      onClick={() => { AudioEngine.playClick(); navigateTo('404'); }} 
+                      className="text-white/20 hover:text-blue-500 transition-all text-[10px] sm:text-[12px] font-black uppercase tracking-[0.6em] cursor-pointer"
+                    >
+                      TuTRepet 2026г.
+                    </button>
+                  </footer>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>
+
+          {/* МОДАЛЬНОЕ ОКНО С ИИ-ГЕНЕРАЦИЕЙ КАРТИНОК И ПЕЧАТАНИЕМ ТЕКСТА */}
+          <AnimatePresence>
+            {isUnlocked && selectedNews && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100000] flex items-center justify-center p-4 sm:p-6 bg-black/90 backdrop-blur-3xl" onClick={closeModal}>
+                <motion.div initial={{ opacity: 0, scale: 0.8, y: 100 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 50 }} transition={{ type: "spring", damping: 25, stiffness: 200 }} className="bg-black border border-white/20 p-8 sm:p-16 max-w-4xl w-full relative overflow-hidden rounded-[3rem] sm:rounded-[5rem] shadow-[0_0_150px_rgba(0,0,0,1)] max-h-[90vh] overflow-y-auto cursor-default flex flex-col" onClick={e => e.stopPropagation()}>
+                  <div className="relative z-10 flex-grow">
+                    <div className="text-[10px] sm:text-[11px] text-blue-500 font-black uppercase mb-6 tracking-[0.4em]">{selectedNews.category}</div>
+                    
+                    {/* СЕКЦИЯ ГЕНЕРАЦИИ ИЗОБРАЖЕНИЙ (ТОЛЬКО ДЛЯ ПАРТНЕРОВ) */}
+                    {selectedNews.isPartner && (
+                      <>
+                        {isGeneratingImage && (
+                          <div className="w-full h-48 sm:h-80 bg-blue-900/10 rounded-[2rem] border border-blue-500/30 overflow-hidden relative flex flex-col items-center justify-center mb-8 shadow-inner">
+                            <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_0%,rgba(59,130,246,0.15)_50%,transparent_100%)] w-full h-[200%] animate-scan" />
+                            <svg className="w-12 h-12 text-blue-500 mb-4 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                            <span className="text-blue-400 font-unbounded text-[10px] tracking-[0.3em] uppercase animate-pulse">Синтез визуализации города...</span>
+                          </div>
+                        )}
+                        {imageError && (
+                          <div className="w-full p-4 mb-8 border border-red-500/30 bg-red-500/10 rounded-[2rem] text-red-400 text-xs text-center font-black tracking-widest uppercase">
+                            {imageError}
+                          </div>
+                        )}
+                        {generatedImage && (
+                          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="w-full h-48 sm:h-80 mb-8 rounded-[2rem] sm:rounded-[3rem] overflow-hidden relative shadow-[0_0_30px_rgba(59,130,246,0.2)] border border-white/10 group">
+                            <img src={generatedImage} alt={selectedNews.title} className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-1000 ease-out" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
+                          </motion.div>
+                        )}
+                      </>
+                    )}
+
+                    <h3 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white mb-8 sm:mb-10 leading-tight uppercase break-words">
+                      <TypewriterText text={selectedNews.title} speed={30} showCursor={true} />
+                    </h3>
+                    <div className="prose prose-invert max-w-none mb-12 sm:mb-16">
+                      <p className="text-white/90 font-ptserif text-lg sm:text-2xl lg:text-3xl leading-relaxed italic break-words">
+                        <TypewriterText text={selectedNews.fullText || selectedNews.excerpt} speed={20} delay={selectedNews.isPartner ? 500 : 1200} showCursor={true} />
+                      </p>
+                    </div>
+                  </div>
+                  
+                  <div className="mt-auto self-start sm:self-auto">
+                    <button 
+                      onMouseEnter={() => AudioEngine.playHover()}
+                      onClick={closeModal} 
+                      className="btn-liquid-glass px-10 sm:px-16 py-5 sm:py-6 text-white rounded-full text-[10px] sm:text-[11px] uppercase font-black tracking-[0.3em] hover:scale-105 transition-transform shadow-2xl cursor-pointer"
+                    >
+                      Закрыть окно
+                    </button>
+                  </div>
+
+                  <div className="absolute -bottom-20 -right-20 w-80 h-80 bg-blue-500/5 blur-[120px] rounded-full pointer-events-none" />
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* МОДАЛЬНОЕ ОКНО ПРЕДУПРЕЖДЕНИЯ DISCORD */}
+          <AnimatePresence>
+            {isUnlocked && showDiscordWarning && (
+              <motion.div 
+                initial={{ opacity: 0 }} 
+                animate={{ opacity: 1 }} 
+                exit={{ opacity: 0 }} 
+                className="fixed inset-0 z-[200000] flex items-center justify-center p-4 sm:p-6 bg-black/90 backdrop-blur-3xl" 
+                onClick={() => { AudioEngine.playClick(); setShowDiscordWarning(false); }}
+              >
+                <motion.div 
+                  initial={{ opacity: 0, scale: 0.8, y: 50 }} 
+                  animate={{ opacity: 1, scale: 1, y: 0 }} 
+                  exit={{ opacity: 0, scale: 0.9, y: 30 }} 
+                  transition={{ type: "spring", damping: 25, stiffness: 200 }} 
+                  className="bg-black border border-white/20 p-8 sm:p-12 max-w-2xl w-full relative overflow-hidden rounded-[3rem] sm:rounded-[4rem] shadow-[0_0_100px_rgba(59,130,246,0.3)] text-center cursor-default" 
+                  onClick={e => e.stopPropagation()}
+                >
+                  <div className="relative z-10">
+                    <svg className="w-16 h-16 text-blue-500 mb-6 mx-auto drop-shadow-[0_0_15px_rgba(59,130,246,0.6)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <h3 className="text-2xl sm:text-4xl font-black text-white mb-6 leading-tight uppercase tracking-widest">
+                      Внимание
+                    </h3>
+                    <p className="text-white/90 font-ptserif text-xl sm:text-3xl leading-relaxed italic mb-10 sm:mb-12">
+                      Вы точно хотите в рабство новостей?
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 justify-center items-center">
+                      <button 
+                        onMouseEnter={() => AudioEngine.playHover()}
+                        onClick={() => { 
+                          AudioEngine.playClick(); 
+                          window.open('https://discord.gg/TjZAHRFTW4', '_blank');
+                          setShowDiscordWarning(false); 
+                        }} 
+                        className="btn-liquid-glass px-10 py-5 w-full sm:w-auto text-white rounded-full text-[10px] sm:text-[11px] uppercase font-black tracking-[0.3em] hover:scale-105 transition-transform shadow-2xl cursor-pointer"
+                      >
+                        Да
+                      </button>
+                      <button 
+                        onMouseEnter={() => AudioEngine.playHover()}
+                        onClick={() => { 
+                          AudioEngine.playClick(); 
+                          window.open('https://discord.gg/TjZAHRFTW4', '_blank');
+                          setShowDiscordWarning(false); 
+                        }} 
+                        className="btn-liquid-glass px-10 py-5 w-full sm:w-auto text-white rounded-full text-[10px] sm:text-[11px] uppercase font-black tracking-[0.3em] hover:scale-105 transition-transform shadow-2xl cursor-pointer bg-blue-600/20 border-blue-500/50 hover:bg-blue-600/30"
+                      >
+                        Так точно!
+                      </button>
+                    </div>
+                  </div>
+                  <div className="absolute -bottom-20 -right-20 w-80 h-80 bg-blue-500/10 blur-[120px] rounded-full pointer-events-none" />
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+        </div>
+      );
+    }
+    createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
